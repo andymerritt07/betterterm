@@ -199,6 +199,19 @@ final class TermSession: ObservableObject, Identifiable, TerminalViewDelegate {
             note("Shell exited. Press Enter to start a new one.")
             return
         }
+        if sawLegacyRefusal {
+            sawLegacyRefusal = false
+            if !legacyRetried {
+                // Old switches/controllers only speak SHA-1 era algorithms. Allow them for this host and retry.
+                legacyRetried = true
+                host.legacyAlgorithms = true
+                let store = Store.shared
+                if store.hosts.contains(where: { $0.id == host.id }) { store.upsert(host) }
+                note("This device only supports older SSH algorithms. Turned on \"Older device\" for this host and retrying…", color: "221")
+                start()
+                return
+            }
+        }
         if sawNoRoute {
             sawNoRoute = false
             note("Tip: if this device is on your local network, macOS may be blocking BetterTerm. Open System Settings > Privacy & Security > Local Network and switch on BetterTerm, then press Enter.", color: "221")
@@ -231,6 +244,11 @@ final class TermSession: ObservableObject, Identifiable, TerminalViewDelegate {
     private func received(_ bytes: ArraySlice<UInt8>) {
         logger?.append(bytes)
         if !sawNoRoute, state == .connecting, String(decoding: bytes, as: UTF8.self).contains("No route to host") { sawNoRoute = true }
+        if host.kind == .ssh, !host.legacyAlgorithms, !sawLegacyRefusal {
+            let t = String(decoding: bytes, as: UTF8.self)
+            if t.contains("Unable to negotiate") || t.contains("no matching key exchange method")
+                || t.contains("no matching host key type") || t.contains("no matching cipher") { sawLegacyRefusal = true }
+        }
         if savedPassword != nil { checkPasswordPrompt(bytes) }
         let out = highlighter.process(bytes)
         if !out.isEmpty { view.feed(byteArray: out[...]) }
@@ -262,6 +280,9 @@ final class TermSession: ObservableObject, Identifiable, TerminalViewDelegate {
     }
 
     private var sawNoRoute = false
+    /// ssh refused an old device's algorithms ("Unable to negotiate ... Their offer: ...").
+    private var sawLegacyRefusal = false
+    private var legacyRetried = false
 
     private func checkPasswordPrompt(_ bytes: ArraySlice<UInt8>) {
         let text = String(decoding: bytes, as: UTF8.self).lowercased()
