@@ -7,7 +7,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 APP=BetterTerm.app
 # GitHub repo whose releases installed copies check for updates ("" = this Mac only).
-RELEASE_REPO=""
+RELEASE_REPO="andymerritt07/betterterm"
 
 UNIVERSAL=0
 for arg in "$@"; do [[ "$arg" == --zip || "$arg" == --publish ]] && UNIVERSAL=1; done
