@@ -171,7 +171,7 @@ struct TerminalTheme: Identifiable, Hashable {
 
 /// Tag colors for hosts (shown as a stripe on the tab, e.g. red for production gear).
 enum TabTag: String, CaseIterable, Identifiable, Codable {
-    case none, red, orange, yellow, green, blue, purple, gray
+    case none, red, orange, yellow, green, teal, blue, purple, pink, gray
     var id: String { rawValue }
     var label: String { self == .none ? "None" : rawValue.capitalized }
     var color: SwiftUI.Color? {
@@ -181,8 +181,10 @@ enum TabTag: String, CaseIterable, Identifiable, Codable {
         case .orange: return SwiftUI.Color(red: 0.98, green: 0.58, blue: 0.20)
         case .yellow: return SwiftUI.Color(red: 0.95, green: 0.80, blue: 0.25)
         case .green: return SwiftUI.Color(red: 0.30, green: 0.78, blue: 0.40)
+        case .teal: return SwiftUI.Color(red: 0.20, green: 0.75, blue: 0.75)
         case .blue: return SwiftUI.Color(red: 0.25, green: 0.55, blue: 0.98)
         case .purple: return SwiftUI.Color(red: 0.66, green: 0.45, blue: 0.95)
+        case .pink: return SwiftUI.Color(red: 0.96, green: 0.45, blue: 0.70)
         case .gray: return SwiftUI.Color(white: 0.6)
         }
     }

@@ -220,6 +220,9 @@ struct HostsPane: View {
 }
 
 struct FolderRow<M: View>: View {
+    @EnvironmentObject var store: Store
+    @EnvironmentObject var ws: Workspace
+    @Environment(\.termTheme) var theme
     let node: FolderNode
     @Binding var expandedRaw: String
     let menu: (HostEntry, Bool) -> M
@@ -242,13 +245,50 @@ struct FolderRow<M: View>: View {
             }
         } label: {
             HStack(spacing: 6) {
-                Image(systemName: isExpanded.wrappedValue ? "folder.fill" : "folder").foregroundStyle(.yellow.opacity(0.9))
+                Image(systemName: "folder.fill")
+                    .foregroundStyle(folderColor.gradient)
+                    .opacity(isExpanded.wrappedValue ? 1 : 0.85)
                 Text(node.name).lineLimit(1)
                 Spacer()
                 Text("\(node.totalHosts)").font(.system(size: 10)).foregroundStyle(.secondary)
-                    .padding(.horizontal, 5).background(Capsule().fill(Color.secondary.opacity(0.15)))
+                    .padding(.horizontal, 5).background(Capsule().fill(folderColor.opacity(0.18)))
+            }
+            .contextMenu {
+                Picker("Folder Color", selection: colorBinding) {
+                    Text(inheritedLabel).tag(Optional<TabTag>.none)
+                    Divider()
+                    ForEach(TabTag.allCases.filter { $0 != .none }) { Text($0.label).tag(Optional($0)) }
+                }
+                if hasSubfolderColors {
+                    Button("Clear Colors of Subfolders") {
+                        for key in store.settings.folderColors.keys where key.hasPrefix(node.id + "/") {
+                            store.settings.folderColors[key] = nil
+                        }
+                    }
+                }
+                Divider()
+                Button("New Host in \"\(node.name)\"…") { ws.editingHost = HostEntry(folder: node.id) }
             }
         }
+    }
+
+    private var folderColor: Color {
+        let tag = store.settings.folderColor(for: node.id) ?? store.settings.defaultFolderColor
+        return tag.color ?? theme.accentColor
+    }
+
+    private var colorBinding: Binding<TabTag?> {
+        Binding(get: { store.settings.folderColors[node.id] },
+                set: { store.settings.folderColors[node.id] = $0 })
+    }
+
+    private var inheritedLabel: String {
+        let parent = node.id.split(separator: "/").dropLast().joined(separator: "/")
+        return parent.isEmpty || store.settings.folderColor(for: parent) == nil ? "Default" : "Same as Parent Folder"
+    }
+
+    private var hasSubfolderColors: Bool {
+        store.settings.folderColors.keys.contains { $0.hasPrefix(node.id + "/") }
     }
 }
 

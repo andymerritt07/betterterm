@@ -179,8 +179,21 @@ struct AppSettings: Codable, Equatable {
     var cursorShape: CursorShape = .block
     var cursorBlink: Bool = true
     var matchWindowToTheme: Bool = true
+    /// Color for folders that have none of their own; `.none` means the theme's accent color.
+    var defaultFolderColor: TabTag = .yellow
+    /// Folder path -> color. Subfolders use the nearest parent's color unless they have one.
+    var folderColors: [String: TabTag] = [:]
 
     init() {}
+
+    func folderColor(for path: String) -> TabTag? {
+        var parts = path.split(separator: "/").map(String.init)
+        while !parts.isEmpty {
+            if let c = folderColors[parts.joined(separator: "/")] { return c }
+            parts.removeLast()
+        }
+        return nil
+    }
 
     var terminalTheme: TerminalTheme { TerminalTheme.named(themeID) }
 
@@ -205,6 +218,8 @@ struct AppSettings: Codable, Equatable {
         cursorShape = (try? c.decodeIfPresent(CursorShape.self, forKey: .cursorShape)) ?? d.cursorShape
         cursorBlink = try c.decodeIfPresent(Bool.self, forKey: .cursorBlink) ?? d.cursorBlink
         matchWindowToTheme = try c.decodeIfPresent(Bool.self, forKey: .matchWindowToTheme) ?? d.matchWindowToTheme
+        defaultFolderColor = (try? c.decodeIfPresent(TabTag.self, forKey: .defaultFolderColor)) ?? d.defaultFolderColor
+        folderColors = (try? c.decodeIfPresent([String: TabTag].self, forKey: .folderColors)) ?? [:]
     }
 }
 

@@ -313,6 +313,22 @@ struct AppearanceSettings: View {
                     }
                 }
                 Toggle("Match the window (sidebar, tabs, toolbar) to the theme", isOn: $store.settings.matchWindowToTheme)
+                HStack(spacing: 10) {
+                    Text("Folder color")
+                    ForEach(TabTag.allCases) { tag in
+                        let chosen = store.settings.defaultFolderColor == tag
+                        Button { store.settings.defaultFolderColor = tag } label: {
+                            Image(systemName: "folder.fill").font(.system(size: 17))
+                                .foregroundStyle((tag.color ?? TerminalTheme.color(store.settings.terminalTheme.accent)).gradient)
+                                .padding(4)
+                                .background(RoundedRectangle(cornerRadius: 6).stroke(chosen ? Color.primary : .clear, lineWidth: 2))
+                        }
+                        .buttonStyle(.plain)
+                        .help(tag == .none ? "Theme accent" : tag.label)
+                    }
+                }
+                Text("Right-click a folder in the sidebar to give it its own color. Subfolders use their parent's color.")
+                    .font(.caption).foregroundStyle(.secondary)
 
                 Divider()
                 Text("Text").font(.headline)
