@@ -1,0 +1,80 @@
+BETTERTERM — INSTALLATION
+=========================
+
+BetterTerm is an SSH client and terminal for the Mac, built for network work:
+tabs and split panes in one window, a sidebar of saved hosts in folders, SSH,
+Telnet and serial console, one-click session logging, colored keywords (IP and
+MAC addresses, interfaces, errors, up/down), saved command snippets, typing to
+several sessions at once, and a one-click SecureCRT importer.
+
+Requirements: a Mac with an Apple chip (M1 or newer) running macOS 14 Sonoma
+or later.
+
+
+1. INSTALL
+----------
+1. Double-click BetterTerm.zip to unzip it (it's usually in Downloads).
+2. Drag "BetterTerm" into your Applications folder.
+
+
+2. ALLOW IT TO OPEN (first time only)
+-------------------------------------
+BetterTerm isn't from the App Store, so macOS blocks it the first time.
+Use ONE of these options:
+
+  Option A — Terminal (quickest)
+    Open Terminal (Applications > Utilities > Terminal), paste this line,
+    and press Return:
+
+        xattr -dr com.apple.quarantine /Applications/BetterTerm.app
+
+  Option B — System Settings
+    1. Double-click BetterTerm. When macOS says it can't be opened, click Done.
+    2. Open System Settings > Privacy & Security.
+    3. Scroll down and click "Open Anyway" next to BetterTerm.
+    4. Click "Open Anyway" again and enter your Mac password if asked.
+
+
+3. MOVING FROM SECURECRT
+------------------------
+If SecureCRT is on the Mac, the sidebar shows "Import SecureCRT Sessions".
+Click it once. Your sessions, folders, usernames, ports and "log on connect"
+settings come across into a "SecureCRT" folder. SecureCRT itself is not
+changed. (Also under More > Import from SecureCRT.)
+
+- Passwords are NOT copied (SecureCRT locks them with its own passphrase).
+  Edit a host and switch on "Save password in Keychain" where you want one.
+- Your SecureCRT keyword colors: Settings > Highlighting >
+  Import SecureCRT Keywords.
+
+
+4. EVERYDAY USE
+---------------
+- Connect:        double-click a host in the sidebar, or type user@host:port
+                  in Quick Connect at the top and press Return.
+- New tab:        Command-T (local shell). Click the arrow next to New Tab
+                  for a serial console.
+- Split panes:    "Split Right" / "Split Down" (Command-D / Shift-Command-D).
+- Log to a file:  click "Log to File". A red dot shows on the tab while
+                  logging. Logs go to Documents > BetterTerm Logs as plain text.
+                  To log every session, see Settings > Logging.
+- Snippets:       click "Snippets", then the play button next to a command to
+                  send it. Right-click inside the terminal also has them.
+- Broadcast:      Broadcast > "All panes in this tab" sends your typing to
+                  every pane. Orange borders show which sessions receive it.
+- Reconnect:      press Enter in a disconnected tab, or click "Reconnect".
+                  Hosts can also reconnect automatically (edit the host).
+- Serial console: New Tab arrow > Serial Console. Cisco default is 9600 baud.
+- Older gear:     edit the host and tick "Older device" if SSH fails with
+                  "no matching key exchange / host key" errors.
+
+
+5. WHERE YOUR DATA IS KEPT
+--------------------------
+- Saved passwords: only in the macOS Keychain (item name "BetterTerm"),
+  and only for hosts where you switched on "Save password".
+- Hosts, folders, snippets, settings:
+  ~/Library/Application Support/BetterTerm/library.json (readable only by
+  your Mac user account; contains no passwords).
+- SSH keys and ~/.ssh/config are used as-is by the system ssh; BetterTerm
+  never copies them.
