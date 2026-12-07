@@ -199,6 +199,10 @@ final class TermSession: ObservableObject, Identifiable, TerminalViewDelegate {
             note("Shell exited. Press Enter to start a new one.")
             return
         }
+        if sawNoRoute {
+            sawNoRoute = false
+            note("Tip: if this device is on your local network, macOS may be blocking BetterTerm. Open System Settings > Privacy & Security > Local Network and switch on BetterTerm, then press Enter.", color: "221")
+        }
         let codeText = code.map { "exit code \($0)" } ?? "signal"
         note("Disconnected (\(codeText)).", color: code == 0 ? "245" : "203")
         let unexpected = code != 0
@@ -226,6 +230,7 @@ final class TermSession: ObservableObject, Identifiable, TerminalViewDelegate {
 
     private func received(_ bytes: ArraySlice<UInt8>) {
         logger?.append(bytes)
+        if !sawNoRoute, state == .connecting, String(decoding: bytes, as: UTF8.self).contains("No route to host") { sawNoRoute = true }
         if savedPassword != nil { checkPasswordPrompt(bytes) }
         let out = highlighter.process(bytes)
         if !out.isEmpty { view.feed(byteArray: out[...]) }
@@ -255,6 +260,8 @@ final class TermSession: ObservableObject, Identifiable, TerminalViewDelegate {
             }
         }
     }
+
+    private var sawNoRoute = false
 
     private func checkPasswordPrompt(_ bytes: ArraySlice<UInt8>) {
         let text = String(decoding: bytes, as: UTF8.self).lowercased()

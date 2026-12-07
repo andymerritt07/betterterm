@@ -35,6 +35,13 @@ Use ONE of these options:
     4. Click "Open Anyway" again and enter your Mac password if asked.
 
 
+  Then, the first time you connect to something on your network, macOS asks:
+  "BetterTerm would like to find and connect to devices on your local
+  network". Click "Allow". Without it, connections to switches and servers
+  fail with "No route to host". (To change it later: System Settings >
+  Privacy & Security > Local Network > BetterTerm.)
+
+
 3. MOVING FROM SECURECRT
 ------------------------
 If SecureCRT is on the Mac, the sidebar shows "Import SecureCRT Sessions".
