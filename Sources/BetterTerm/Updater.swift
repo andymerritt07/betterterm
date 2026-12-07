@@ -3,9 +3,10 @@ import AppKit
 // Shared by every app Claude builds for this Mac (same file in each project; keep them in step).
 //
 // Two jobs:
-//  1. An installed copy in /Applications checks for a newer build on this Mac (the project's
-//     build output, recorded in Info.plist as UpdateSourcePath, or a newer copy dropped straight
-//     into /Applications) and offers "Update & Relaunch".
+//  1. An installed copy in /Applications checks for a newer build and offers "Update & Relaunch".
+//     It looks in three places: the latest GitHub release of the repo in Info.plist's
+//     UpdateGitHubRepo ("owner/name", tag "v<version>-b<build>", a .zip asset), the project's build
+//     output on this Mac (UpdateSourcePath), and a newer copy dropped straight into /Applications.
 //  2. A copy opened from anywhere else (a zip in Downloads, a USB stick) looks for an existing copy
 //     in /Applications and offers to update it, or to install itself there if there's none.
 //
@@ -32,7 +33,11 @@ final class Updater: NSObject {
     private var sourceURL: URL? {
         (Bundle.main.object(forInfoDictionaryKey: "UpdateSourcePath") as? String).map { URL(fileURLWithPath: $0) }
     }
+    private var gitHubRepo: String? {
+        (Bundle.main.object(forInfoDictionaryKey: "UpdateGitHubRepo") as? String).flatMap { $0.contains("/") ? $0 : nil }
+    }
     private var runningBuild: Int { Self.build(of: Bundle.main.infoDictionary) }
+    private var checking = false
 
     // MARK: Start
 
@@ -69,7 +74,9 @@ final class Updater: NSObject {
         let url: URL
         let build: Int
         let version: String
-        let alreadyInstalled: Bool   // the copy in /Applications itself is newer than what's running
+        var alreadyInstalled = false   // the copy in /Applications itself is newer than what's running
+        var remote = false             // url is a zip to download from GitHub
+        var notes = ""
     }
 
     func newestAvailable() -> Candidate? {
@@ -88,8 +95,24 @@ final class Updater: NSObject {
 
     func check(userInitiated: Bool) {
         lastCheck = Date()
+        guard !showingAlert, !checking else { return }
+        let local = newestAvailable()
+        guard let repo = gitHubRepo else { return offer(local, userInitiated: userInitiated) }
+        checking = true
+        Task {
+            let remote = await Self.latestRelease(repo: repo)
+            checking = false
+            if let r = remote, r.build > runningBuild, r.build > (local?.build ?? 0) {
+                offer(r, userInitiated: userInitiated)
+            } else {
+                offer(local, userInitiated: userInitiated)
+            }
+        }
+    }
+
+    private func offer(_ candidate: Candidate?, userInitiated: Bool) {
         guard !showingAlert else { return }
-        guard let c = newestAvailable() else {
+        guard let c = candidate else {
             if userInitiated { inform("\(displayName) is up to date.", "You have version \(Self.versionText(Bundle.main.infoDictionary)).") }
             return
         }
@@ -97,15 +120,68 @@ final class Updater: NSObject {
 
         let a = NSAlert()
         a.messageText = "A new version of \(displayName) is available"
+        var notes = c.notes.trimmingCharacters(in: .whitespacesAndNewlines)
+        if notes.count > 600 { notes = String(notes.prefix(600)) + "…" }
         a.informativeText = "New: \(c.version)\nYou have: \(Self.versionText(Bundle.main.infoDictionary))\n\n"
+            + (notes.isEmpty ? "" : "What's new:\n\(notes)\n\n")
             + "\(displayName) will quit and reopen with the new version."
         a.addButton(withTitle: "Update & Relaunch")
         a.addButton(withTitle: "Later")
         if run(a) == .alertFirstButtonReturn {
-            if c.alreadyInstalled { relaunch(installedURL) } else { install(from: c.url) }
+            if c.alreadyInstalled { relaunch(installedURL) }
+            else if c.remote { Task { await downloadAndInstall(c) } }
+            else { install(from: c.url) }
         } else {
             declinedVersion = c.build   // don't nag again until something newer appears
         }
+    }
+
+    // MARK: GitHub releases
+
+    /// Reads the repo's latest release. Tags look like "v0.2.6-b20261207173946".
+    static func latestRelease(repo: String) async -> Candidate? {
+        guard let url = URL(string: "https://api.github.com/repos/\(repo)/releases/latest") else { return nil }
+        var req = URLRequest(url: url, timeoutInterval: 20)
+        req.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
+        guard let (data, resp) = try? await URLSession.shared.data(for: req),
+              (resp as? HTTPURLResponse)?.statusCode == 200,
+              let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let tag = json["tag_name"] as? String,
+              let assets = json["assets"] as? [[String: Any]],
+              let zip = assets.first(where: { ($0["name"] as? String)?.lowercased().hasSuffix(".zip") == true }),
+              let dl = (zip["browser_download_url"] as? String).flatMap(URL.init(string:)) else { return nil }
+        guard let range = tag.range(of: #"-b(\d{12,14})$"#, options: .regularExpression),
+              let build = Int(tag[range].dropFirst(2)) else { return nil }
+        let short = String(tag[..<range.lowerBound]).trimmingCharacters(in: CharacterSet(charactersIn: "v"))
+        let version = versionText(["CFBundleShortVersionString": short, "CFBundleVersion": String(build)])
+        return Candidate(url: dl, build: build, version: version, remote: true, notes: (json["body"] as? String) ?? "")
+    }
+
+    private func downloadAndInstall(_ c: Candidate) async {
+        let work = FileManager.default.temporaryDirectory.appendingPathComponent("update-\(UUID().uuidString)")
+        do {
+            try FileManager.default.createDirectory(at: work, withIntermediateDirectories: true)
+            defer { try? FileManager.default.removeItem(at: work) }
+            let (tmp, resp) = try await URLSession.shared.download(from: c.url)
+            guard (resp as? HTTPURLResponse)?.statusCode == 200 else { throw Self.failure("The download failed.") }
+            let zip = work.appendingPathComponent("update.zip")
+            try FileManager.default.moveItem(at: tmp, to: zip)
+            try Self.runTool("/usr/bin/ditto", ["-x", "-k", zip.path, work.appendingPathComponent("x").path])
+            let found = (try? FileManager.default.contentsOfDirectory(at: work.appendingPathComponent("x"), includingPropertiesForKeys: nil)) ?? []
+            guard let app = found.first(where: { $0.pathExtension == "app" }),
+                  let info = Self.info(at: app),
+                  (info["CFBundleIdentifier"] as? String) == Bundle.main.bundleIdentifier,
+                  Self.build(of: info) > runningBuild else { throw Self.failure("The downloaded file isn't a newer \(displayName).") }
+            // The app must be intact (its signature matches its contents).
+            try Self.runTool("/usr/bin/codesign", ["--verify", "--deep", app.path])
+            install(from: app)
+        } catch {
+            inform("Couldn't update \(displayName)", error.localizedDescription)
+        }
+    }
+
+    private static func failure(_ text: String) -> NSError {
+        NSError(domain: "Updater", code: 1, userInfo: [NSLocalizedDescriptionKey: text])
     }
 
     // MARK: Running from outside /Applications
