@@ -16,4 +16,5 @@ Needs only the Xcode Command Line Tools.
 ./build.sh            # builds BetterTerm.app (ad-hoc signed)
 ./build.sh --install  # also copies it to /Applications
 ./build.sh --zip      # also makes BetterTerm.zip to share (with INSTALL.txt)
+./build.sh --publish  # universal build, released on GitHub; installed copies offer the update
 ```

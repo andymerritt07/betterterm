@@ -7,13 +7,14 @@ Telnet and serial console, one-click session logging, colored keywords (IP and
 MAC addresses, interfaces, errors, up/down), saved command snippets, typing to
 several sessions at once, and a one-click SecureCRT importer.
 
-Requirements: a Mac with an Apple chip (M1 or newer) running macOS 14 Sonoma
+Requirements: any Mac (Apple chip or Intel) running macOS 14 Sonoma
 or later.
 
 
 1. INSTALL
 ----------
-1. Double-click BetterTerm.zip to unzip it (it's usually in Downloads).
+1. Download BetterTerm.zip from https://github.com/andymerritt07/betterterm/releases/latest
+   and double-click it to unzip it (it's usually in Downloads).
 2. Drag "BetterTerm" into your Applications folder.
 
 
@@ -81,7 +82,15 @@ changed. (Also under More > Import from SecureCRT.)
                   "no matching key exchange / host key" errors.
 
 
-5. WHERE YOUR DATA IS KEPT
+5. UPDATES
+----------
+BetterTerm checks for new versions by itself (at launch and every couple of
+hours) and asks "Update & Relaunch". You can also choose
+BetterTerm > Check for Updates... at any time. Your saved hosts, passwords,
+snippets and settings are kept.
+
+
+6. WHERE YOUR DATA IS KEPT
 --------------------------
 - Saved passwords: only in the macOS Keychain (item name "BetterTerm"),
   and only for hosts where you switched on "Save password".
