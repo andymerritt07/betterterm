@@ -21,15 +21,15 @@ final class Highlighter {
     private var altScreen = false   // full-screen app is running
     private var pending: [UInt8] = []
 
-    init(rules: [HighlightRule], enabled: Bool) {
-        configure(rules: rules, enabled: enabled)
+    init(rules: [HighlightRule], enabled: Bool, theme: TerminalTheme) {
+        configure(rules: rules, enabled: enabled, theme: theme)
     }
 
-    func configure(rules: [HighlightRule], enabled: Bool) {
+    func configure(rules: [HighlightRule], enabled: Bool, theme: TerminalTheme) {
         self.enabled = enabled
         self.rules = rules.filter(\.enabled).compactMap { r in
             guard let re = try? NSRegularExpression(pattern: r.pattern, options: r.caseInsensitive ? [.caseInsensitive] : []) else { return nil }
-            return CompiledRule(regex: re, sgr: "\u{1b}[\(r.bold ? "1;" : "")38;5;\(r.color)m")
+            return CompiledRule(regex: re, sgr: "\u{1b}[\(r.bold ? "1;" : "")\(theme.sgrColor(for: r.color))m")
         }
     }
 

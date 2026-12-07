@@ -43,6 +43,7 @@ struct HostEntry: Codable, Identifiable, Hashable {
     var notes: String = ""
     /// Where an imported host came from (e.g. its SecureCRT session path), to avoid duplicates on re-import.
     var importKey: String? = nil
+    var tabTag: TabTag = .none
 
     init() {}
 
@@ -71,6 +72,7 @@ struct HostEntry: Codable, Identifiable, Hashable {
         autoReconnect = try c.decodeIfPresent(Bool.self, forKey: .autoReconnect) ?? false
         notes = try c.decodeIfPresent(String.self, forKey: .notes) ?? ""
         importKey = try c.decodeIfPresent(String.self, forKey: .importKey)
+        tabTag = (try? c.decodeIfPresent(TabTag.self, forKey: .tabTag)) ?? TabTag.none
     }
 
     var displayName: String { name.isEmpty ? summary : name }
@@ -173,8 +175,14 @@ struct AppSettings: Codable, Equatable {
     var copyOnSelect: Bool = false
     var confirmCloseConnected: Bool = true
     var logAllSessions: Bool = false
+    var themeID: String = "midnight"
+    var cursorShape: CursorShape = .block
+    var cursorBlink: Bool = true
+    var matchWindowToTheme: Bool = true
 
     init() {}
+
+    var terminalTheme: TerminalTheme { TerminalTheme.named(themeID) }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -189,6 +197,14 @@ struct AppSettings: Codable, Equatable {
         copyOnSelect = try c.decodeIfPresent(Bool.self, forKey: .copyOnSelect) ?? d.copyOnSelect
         confirmCloseConnected = try c.decodeIfPresent(Bool.self, forKey: .confirmCloseConnected) ?? d.confirmCloseConnected
         logAllSessions = try c.decodeIfPresent(Bool.self, forKey: .logAllSessions) ?? d.logAllSessions
+        if let id = try c.decodeIfPresent(String.self, forKey: .themeID) {
+            themeID = id
+        } else {
+            themeID = [.light: "paper", .classic: "phosphor"][theme] ?? "midnight"
+        }
+        cursorShape = (try? c.decodeIfPresent(CursorShape.self, forKey: .cursorShape)) ?? d.cursorShape
+        cursorBlink = try c.decodeIfPresent(Bool.self, forKey: .cursorBlink) ?? d.cursorBlink
+        matchWindowToTheme = try c.decodeIfPresent(Bool.self, forKey: .matchWindowToTheme) ?? d.matchWindowToTheme
     }
 }
 

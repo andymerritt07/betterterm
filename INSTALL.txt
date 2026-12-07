@@ -72,6 +72,11 @@ changed. (Also under More > Import from SecureCRT.)
 - Reconnect:      press Enter in a disconnected tab, or click "Reconnect".
                   Hosts can also reconnect automatically (edit the host).
 - Serial console: New Tab arrow > Serial Console. Cisco default is 9600 baud.
+- Look & feel:    click "Theme" in the toolbar (Midnight, Tokyo Night,
+                  Catppuccin, Dracula, Nord, Gruvbox, Solarized, light themes
+                  and more). Settings > Appearance shows previews, fonts and
+                  cursor shape. Give a host a tab color (e.g. red for
+                  production) in its settings.
 - Older gear:     edit the host and tick "Older device" if SSH fails with
                   "no matching key exchange / host key" errors.
 

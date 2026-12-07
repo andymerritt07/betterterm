@@ -48,7 +48,7 @@ final class TermSession: ObservableObject, Identifiable, TerminalViewDelegate {
         opts.scrollback = settings.scrollbackLines
         opts.termName = "xterm-256color"
         view = BTTerminalView(frame: NSRect(x: 0, y: 0, width: 800, height: 500), font: nil, options: opts)
-        highlighter = Highlighter(rules: settings.highlightRules, enabled: settings.highlightEnabled)
+        highlighter = Highlighter(rules: settings.highlightRules, enabled: settings.highlightEnabled, theme: settings.terminalTheme)
         view.terminalDelegate = self
         view.session = self
         view.optionAsMetaKey = false
@@ -71,19 +71,19 @@ final class TermSession: ObservableObject, Identifiable, TerminalViewDelegate {
 
     func apply(settings: AppSettings) {
         let size = CGFloat(settings.fontSize)
-        view.font = NSFont(name: settings.fontName, size: size) ?? NSFont.monospacedSystemFont(ofSize: size, weight: .regular)
-        let (bg, fg, caret): (NSColor, NSColor, NSColor)
-        switch settings.theme {
-        case .dark: (bg, fg, caret) = (NSColor(srgbRed: 0.11, green: 0.12, blue: 0.14, alpha: 1), NSColor(srgbRed: 0.86, green: 0.87, blue: 0.88, alpha: 1), .systemBlue)
-        case .light: (bg, fg, caret) = (.white, NSColor(srgbRed: 0.12, green: 0.12, blue: 0.12, alpha: 1), .systemBlue)
-        case .classic: (bg, fg, caret) = (.black, NSColor(srgbRed: 0.25, green: 1, blue: 0.45, alpha: 1), NSColor(srgbRed: 0.25, green: 1, blue: 0.45, alpha: 1))
-        }
-        view.nativeBackgroundColor = bg
-        view.nativeForegroundColor = fg
-        view.caretColor = caret
-        view.selectedTextBackgroundColor = NSColor.systemBlue.withAlphaComponent(0.45)
+        let font = NSFont(name: settings.fontName, size: size) ?? NSFont.monospacedSystemFont(ofSize: size, weight: .regular)
+        if view.font != font { view.font = font }
+        let t = settings.terminalTheme
+        view.installColors(t.swiftTermPalette)
+        view.nativeBackgroundColor = TerminalTheme.ns(t.background)
+        view.superview?.layer?.backgroundColor = TerminalTheme.ns(t.background).cgColor   // padded margin
+        view.nativeForegroundColor = TerminalTheme.ns(t.foreground)
+        view.caretColor = TerminalTheme.ns(t.cursor)
+        view.selectedTextBackgroundColor = TerminalTheme.ns(t.selection)
+        view.setCursorStyle(settings.cursorShape.style(blink: settings.cursorBlink))
         view.changeScrollback(settings.scrollbackLines)
-        highlighter.configure(rules: settings.highlightRules, enabled: settings.highlightEnabled)
+        highlighter.configure(rules: settings.highlightRules, enabled: settings.highlightEnabled, theme: t)
+        objectWillChange.send()
     }
 
     // MARK: Lifecycle

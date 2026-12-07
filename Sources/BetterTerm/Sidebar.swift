@@ -3,6 +3,7 @@ import SwiftUI
 
 struct Sidebar: View {
     @EnvironmentObject var ws: Workspace
+    @Environment(\.termTheme) var theme
 
     var body: some View {
         VStack(spacing: 0) {
@@ -17,7 +18,7 @@ struct Sidebar: View {
             case .snippets: SnippetsPane()
             }
         }
-        .background(Color(nsColor: .controlBackgroundColor))
+        .background(theme.chromeColor)
     }
 }
 
@@ -62,6 +63,7 @@ struct FolderNode: Identifiable {
 
 struct HostsPane: View {
     @EnvironmentObject var ws: Workspace
+    @Environment(\.termTheme) var theme
     @EnvironmentObject var store: Store
     @State private var search = ""
     @State private var selection: UUID?
@@ -86,8 +88,8 @@ struct HostsPane: View {
                 }
             }
             .padding(6)
-            .background(RoundedRectangle(cornerRadius: 7).fill(Color(nsColor: .textBackgroundColor)))
-            .overlay(RoundedRectangle(cornerRadius: 7).stroke(Color.secondary.opacity(0.2)))
+            .background(RoundedRectangle(cornerRadius: 7).fill(theme.bg))
+            .overlay(RoundedRectangle(cornerRadius: 7).stroke(theme.divider))
             .padding(.horizontal, 8).padding(.bottom, 6)
 
             if SecureCRTImporter.isInstalled && !store.hosts.contains(where: { $0.importKey?.hasPrefix("securecrt:") == true }) {
@@ -123,6 +125,7 @@ struct HostsPane: View {
                 }
             }
             .listStyle(.sidebar)
+            .scrollContentBackground(.hidden)
             .contextMenu(forSelectionType: UUID.self) { _ in } primaryAction: { ids in
                 if let id = ids.first, let h = host(for: id) { ws.open(h) }
             }
@@ -268,12 +271,14 @@ struct SecureCRTBanner: View {
 }
 
 struct HostRow: View {
+    @Environment(\.termTheme) var theme
     let host: HostEntry
     let subtitle: String
 
     var tint: Color {
+        if let tag = host.tabTag.color { return tag }
         switch host.kind {
-        case .ssh: return .accentColor
+        case .ssh: return theme.accentColor
         case .telnet: return .orange
         case .serial: return .purple
         case .local: return .gray
@@ -282,7 +287,9 @@ struct HostRow: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            Image(systemName: host.kind.icon).foregroundStyle(tint).frame(width: 18)
+            Image(systemName: host.kind.icon).font(.system(size: 11, weight: .semibold)).foregroundStyle(tint)
+                .frame(width: 22, height: 22)
+                .background(RoundedRectangle(cornerRadius: 6).fill(tint.opacity(0.16)))
             VStack(alignment: .leading, spacing: 1) {
                 Text(host.displayName).lineLimit(1)
                 Text(subtitle).font(.system(size: 10)).foregroundStyle(.secondary).lineLimit(1)
@@ -299,6 +306,7 @@ struct HostRow: View {
 
 struct SnippetsPane: View {
     @EnvironmentObject var ws: Workspace
+    @Environment(\.termTheme) var theme
     @EnvironmentObject var store: Store
     @State private var search = ""
     @State private var collapsed: Set<String> = []
@@ -312,7 +320,8 @@ struct SnippetsPane: View {
                 TextField("Search snippets", text: $search).textFieldStyle(.plain)
             }
             .padding(6)
-            .background(RoundedRectangle(cornerRadius: 6).fill(Color(nsColor: .textBackgroundColor)))
+            .background(RoundedRectangle(cornerRadius: 7).fill(theme.bg))
+            .overlay(RoundedRectangle(cornerRadius: 7).stroke(theme.divider))
             .padding(.horizontal, 8).padding(.bottom, 6)
             Text("Click ▶ to send to the active session (or to every broadcast target).")
                 .font(.caption).foregroundStyle(.secondary).padding(.horizontal, 10).padding(.bottom, 4)
@@ -326,7 +335,7 @@ struct SnippetsPane: View {
                             ForEach(items) { s in
                                 HStack {
                                     Button { ws.sendSnippet(s) } label: {
-                                        Image(systemName: "play.circle.fill").foregroundStyle(Color.accentColor)
+                                        Image(systemName: "play.circle.fill").font(.system(size: 16)).foregroundStyle(theme.accentColor)
                                     }
                                     .buttonStyle(.plain)
                                     .help("Send to session")
@@ -353,6 +362,7 @@ struct SnippetsPane: View {
                 }
             }
             .listStyle(.sidebar)
+            .scrollContentBackground(.hidden)
             Divider()
             HStack {
                 Button { ws.editingSnippet = Snippet(name: "", text: "") } label: { Label("New Snippet", systemImage: "plus") }

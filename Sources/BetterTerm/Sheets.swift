@@ -25,6 +25,20 @@ struct HostEditor: View {
                 Section("General") {
                     TextField("Name", text: $host.name, prompt: Text("e.g. Core Switch 1"))
                     TextField("Folder", text: $host.folder, prompt: Text("e.g. Hospital / IDF-2"))
+                    LabeledContent("Tab color") {
+                        HStack(spacing: 8) {
+                            ForEach(TabTag.allCases) { tag in
+                                Button { host.tabTag = tag } label: {
+                                    ZStack {
+                                        Circle().fill(tag.color ?? Color.secondary.opacity(0.15)).frame(width: 18, height: 18)
+                                        if tag == .none { Image(systemName: "slash.circle").font(.system(size: 12)).foregroundStyle(.secondary) }
+                                        if host.tabTag == tag { Circle().stroke(Color.primary, lineWidth: 2).frame(width: 23, height: 23) }
+                                    }
+                                }
+                                .buttonStyle(.plain).help(tag.label)
+                            }
+                        }
+                    }
                     Picker("Connection type", selection: $host.kind) {
                         Text("SSH").tag(ConnectionKind.ssh)
                         Text("Telnet").tag(ConnectionKind.telnet)
@@ -220,14 +234,10 @@ struct SettingsView: View {
 
     var body: some View {
         TabView {
+            AppearanceSettings()
+                .tabItem { Label("Appearance", systemImage: "paintpalette") }
+
             Form {
-                Picker("Font", selection: $store.settings.fontName) {
-                    ForEach(["Menlo", "SF Mono", "Monaco", "Courier New", "Andale Mono"], id: \.self) { Text($0).tag($0) }
-                }
-                Stepper("Font size: \(Int(store.settings.fontSize)) pt", value: $store.settings.fontSize, in: 8...36)
-                Picker("Color theme", selection: $store.settings.theme) {
-                    ForEach(ColorTheme.allCases) { Text($0.rawValue).tag($0) }
-                }
                 Stepper("Scrollback: \(store.settings.scrollbackLines) lines", value: $store.settings.scrollbackLines, in: 1000...200000, step: 5000)
                 Toggle("Copy text as soon as it is selected (like PuTTY)", isOn: $store.settings.copyOnSelect)
                 Toggle("Ask before closing a connected session", isOn: $store.settings.confirmCloseConnected)
@@ -258,7 +268,8 @@ struct SettingsView: View {
             HighlightSettings()
                 .tabItem { Label("Highlighting", systemImage: "paintbrush") }
         }
-        .frame(width: 620, height: 520)
+        .frame(width: 680, height: 600)
+        .preferredColorScheme(store.settings.matchWindowToTheme ? (store.settings.terminalTheme.isDark ? .dark : .light) : nil)
     }
 
     private func chooseFolder() {
@@ -266,6 +277,74 @@ struct SettingsView: View {
         p.canChooseDirectories = true; p.canChooseFiles = false; p.canCreateDirectories = true
         p.prompt = "Use This Folder"
         if p.runModal() == .OK, let url = p.url { store.settings.logFolder = url.path }
+    }
+}
+
+struct AppearanceSettings: View {
+    @EnvironmentObject var store: Store
+
+    static var monoFonts: [String] {
+        let preferred = ["SF Mono", "Menlo", "Monaco", "JetBrains Mono", "Fira Code", "Cascadia Code", "Source Code Pro",
+                         "IBM Plex Mono", "Hack", "Consolas", "Courier New", "Andale Mono", "PT Mono"]
+        let installed = Set(NSFontManager.shared.availableFontFamilies)
+        return preferred.filter { installed.contains($0) || NSFont(name: $0, size: 12) != nil }
+    }
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                Text("Color theme").font(.headline)
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 190), spacing: 12)], spacing: 12) {
+                    ForEach(TerminalTheme.all) { t in
+                        let selected = store.settings.themeID == t.id
+                        Button { store.settings.themeID = t.id } label: {
+                            VStack(alignment: .leading, spacing: 6) {
+                                ThemePreview(theme: t)
+                                    .overlay(RoundedRectangle(cornerRadius: 8)
+                                        .stroke(selected ? TerminalTheme.color(t.accent) : Color.secondary.opacity(0.25), lineWidth: selected ? 3 : 1))
+                                HStack {
+                                    Text(t.name).font(.callout.weight(selected ? .semibold : .regular))
+                                    Spacer()
+                                    if selected { Image(systemName: "checkmark.circle.fill").foregroundStyle(TerminalTheme.color(t.accent)) }
+                                }
+                            }
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+                Toggle("Match the window (sidebar, tabs, toolbar) to the theme", isOn: $store.settings.matchWindowToTheme)
+
+                Divider()
+                Text("Text").font(.headline)
+                Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 10) {
+                    GridRow {
+                        Text("Font")
+                        Picker("", selection: $store.settings.fontName) {
+                            ForEach(Self.monoFonts, id: \.self) { Text($0).font(.custom($0, size: 13)).tag($0) }
+                        }
+                        .labelsHidden().frame(width: 220)
+                    }
+                    GridRow {
+                        Text("Size")
+                        HStack {
+                            Slider(value: $store.settings.fontSize, in: 9...28, step: 1).frame(width: 180)
+                            Text("\(Int(store.settings.fontSize)) pt").monospacedDigit().frame(width: 44, alignment: .leading)
+                        }
+                    }
+                    GridRow {
+                        Text("Cursor")
+                        HStack {
+                            Picker("", selection: $store.settings.cursorShape) {
+                                ForEach(CursorShape.allCases) { Text($0.rawValue).tag($0) }
+                            }
+                            .pickerStyle(.segmented).labelsHidden().frame(width: 220)
+                            Toggle("Blink", isOn: $store.settings.cursorBlink)
+                        }
+                    }
+                }
+            }
+            .padding(20)
+        }
     }
 }
 

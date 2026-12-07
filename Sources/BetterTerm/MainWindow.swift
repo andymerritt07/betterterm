@@ -6,6 +6,7 @@ struct MainWindow: View {
     @EnvironmentObject var store: Store
 
     var body: some View {
+        let theme = store.settings.terminalTheme
         VStack(spacing: 0) {
             ToolbarRow()
             Divider()
@@ -16,9 +17,8 @@ struct MainWindow: View {
                 }
                 VStack(spacing: 0) {
                     TabStrip()
-                    Divider()
                     ZStack {
-                        Color(nsColor: .windowBackgroundColor)
+                        theme.bg
                         if let tab = ws.selectedTab {
                             TabContent(tab: tab).id(tab.id)
                         } else {
@@ -32,6 +32,9 @@ struct MainWindow: View {
             StatusBar()
         }
         .frame(minWidth: 900, minHeight: 520)
+        .environment(\.termTheme, theme)
+        .tint(theme.accentColor)
+        .preferredColorScheme(store.settings.matchWindowToTheme ? (theme.isDark ? .dark : .light) : nil)
         .sheet(item: $ws.editingHost) { host in HostEditor(host: host) }
         .sheet(item: $ws.editingSnippet) { snip in SnippetEditor(snippet: snip) }
         .sheet(isPresented: $ws.showSerialSheet) { SerialConnectSheet() }
@@ -65,8 +68,42 @@ struct ToolbarButton: View {
     }
 }
 
+struct ThemeMenu: View {
+    @EnvironmentObject var store: Store
+    var body: some View {
+        Menu {
+            Picker("Color Theme", selection: $store.settings.themeID) {
+                Section("Dark") { ForEach(TerminalTheme.all.filter(\.isDark)) { Text($0.name).tag($0.id) } }
+                Section("Light") { ForEach(TerminalTheme.all.filter { !$0.isDark }) { Text($0.name).tag($0.id) } }
+            }
+            .pickerStyle(.inline)
+            Divider()
+            Button("Bigger Text") { store.settings.fontSize = min(store.settings.fontSize + 1, 36) }
+            Button("Smaller Text") { store.settings.fontSize = max(store.settings.fontSize - 1, 8) }
+            Divider()
+            Button("More Appearance Settings…") { NSApp.sendAction(Selector(("showSettingsWindow:")), to: nil, from: nil) }
+        } label: {
+            VStack(spacing: 2) {
+                Image(systemName: "paintpalette").font(.system(size: 15))
+                    .foregroundStyle(TerminalTheme.color(store.settings.terminalTheme.accent))
+                HStack(spacing: 2) {
+                    Text("Theme").font(.system(size: 11))
+                    Image(systemName: "chevron.down").font(.system(size: 7, weight: .bold)).foregroundStyle(.secondary)
+                }
+            }
+            .foregroundStyle(Color.primary)
+        }
+        .menuStyle(.button).buttonStyle(.plain)
+        .menuIndicator(.hidden)
+        .fixedSize()
+        .frame(minWidth: 64)
+        .help("Change the color theme")
+    }
+}
+
 struct ToolbarRow: View {
     @EnvironmentObject var ws: Workspace
+    @Environment(\.termTheme) var theme
     @State private var quick = ""
     @FocusState private var quickFocused: Bool
 
@@ -81,12 +118,15 @@ struct ToolbarRow: View {
             } label: {
                 VStack(spacing: 2) {
                     Image(systemName: "plus.rectangle.on.rectangle").font(.system(size: 15))
-                    Text("New Tab").font(.system(size: 11))
+                    HStack(spacing: 2) {
+                        Text("New Tab").font(.system(size: 11))
+                        Image(systemName: "chevron.down").font(.system(size: 7, weight: .bold)).foregroundStyle(.secondary)
+                    }
                 }
-            } primaryAction: { ws.openLocalShell() }
-            .menuStyle(.borderlessButton)
+            }
+            .menuStyle(.button).buttonStyle(.plain)
             .fixedSize()
-            .padding(.horizontal, 6)
+            .frame(minWidth: 64)
             .help("New local shell tab (click the arrow for serial or a saved host)")
 
             HStack(spacing: 4) {
@@ -100,8 +140,8 @@ struct ToolbarRow: View {
                     .disabled(quick.trimmingCharacters(in: .whitespaces).isEmpty)
             }
             .padding(.horizontal, 8).padding(.vertical, 5)
-            .background(RoundedRectangle(cornerRadius: 7).fill(Color(nsColor: .textBackgroundColor)))
-            .overlay(RoundedRectangle(cornerRadius: 7).stroke(Color.secondary.opacity(0.3)))
+            .background(RoundedRectangle(cornerRadius: 8).fill(theme.bg))
+            .overlay(RoundedRectangle(cornerRadius: 8).stroke(quickFocused ? theme.accentColor : theme.divider, lineWidth: quickFocused ? 1.5 : 1))
             .frame(minWidth: 240, maxWidth: 340)
             .padding(.horizontal, 6)
 
@@ -119,24 +159,29 @@ struct ToolbarRow: View {
                 VStack(spacing: 2) {
                     Image(systemName: "dot.radiowaves.left.and.right").font(.system(size: 15))
                         .foregroundStyle(ws.broadcast == .off ? Color.primary : Color.orange)
-                    Text(ws.broadcast == .off ? "Broadcast" : "Broadcast ON").font(.system(size: 11))
-                        .foregroundStyle(ws.broadcast == .off ? Color.primary : Color.orange)
+                    HStack(spacing: 2) {
+                        Text(ws.broadcast == .off ? "Broadcast" : "Broadcast ON").font(.system(size: 11))
+                        Image(systemName: "chevron.down").font(.system(size: 7, weight: .bold)).foregroundStyle(.secondary)
+                    }
+                    .foregroundStyle(ws.broadcast == .off ? Color.primary : Color.orange)
                 }
             }
-            .menuStyle(.borderlessButton)
+            .menuStyle(.button).buttonStyle(.plain)
+            .menuIndicator(.hidden)
             .fixedSize()
-            .padding(.horizontal, 6)
+            .frame(minWidth: 64)
             .help("Type into several sessions at once")
             ToolbarButton(title: "Snippets", icon: "text.badge.plus", active: ws.showSidebar && ws.sidebarPage == .snippets) {
                 if ws.showSidebar && ws.sidebarPage == .snippets { ws.sidebarPage = .hosts } else { ws.showSidebar = true; ws.sidebarPage = .snippets }
             }
             Spacer()
+            ThemeMenu()
             ToolbarButton(title: "Settings", icon: "gearshape") {
                 NSApp.sendAction(Selector(("showSettingsWindow:")), to: nil, from: nil)
             }
         }
         .padding(.horizontal, 8).padding(.vertical, 5)
-        .background(.bar)
+        .background(theme.chromeDeep)
         .onChange(of: ws.quickConnectFocus) { _, v in if v { quickFocused = true; ws.quickConnectFocus = false } }
     }
 
@@ -172,11 +217,12 @@ struct LogButton: View {
 
 struct TabStrip: View {
     @EnvironmentObject var ws: Workspace
+    @Environment(\.termTheme) var theme
 
     var body: some View {
         HStack(spacing: 0) {
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 1) {
+                HStack(spacing: 2) {
                     ForEach(ws.tabs) { tab in
                         TabButton(tab: tab, selected: tab.id == ws.selectedTabID)
                     }
@@ -189,8 +235,8 @@ struct TabStrip: View {
             .help("New local shell tab (⌘T)")
             Spacer(minLength: 0)
         }
-        .frame(height: 32)
-        .background(Color(nsColor: .underPageBackgroundColor))
+        .frame(height: 34)
+        .background(theme.chromeDeep)
     }
 }
 
@@ -216,6 +262,7 @@ struct TabButton: View {
 }
 
 struct TabLabel: View {
+    @Environment(\.termTheme) var theme
     @ObservedObject var session: TermSession
     let paneCount: Int
     let selected: Bool
@@ -245,10 +292,21 @@ struct TabLabel: View {
             .help("Close tab")
         }
         .padding(.leading, 10).padding(.trailing, 6)
-        .frame(height: 30)
+        .frame(height: 29)
         .frame(maxWidth: 240)
-        .background(selected ? Color(nsColor: .windowBackgroundColor) : (hover ? Color.secondary.opacity(0.08) : .clear))
-        .overlay(alignment: .top) { if selected { Rectangle().fill(Color.accentColor).frame(height: 2) } }
+        .background(
+            UnevenRoundedRectangle(topLeadingRadius: 8, topTrailingRadius: 8)
+                .fill(selected ? theme.bg : (hover ? theme.chromeColor : Color.clear))
+        )
+        .overlay(alignment: .top) {
+            if let tag = session.host.tabTag.color {
+                UnevenRoundedRectangle(topLeadingRadius: 8, topTrailingRadius: 8).fill(tag).frame(height: selected ? 3 : 2)
+            } else if selected {
+                UnevenRoundedRectangle(topLeadingRadius: 8, topTrailingRadius: 8).fill(theme.accentColor).frame(height: 2)
+            }
+        }
+        .foregroundStyle(selected ? theme.fg : theme.dim)
+        .padding(.top, 5)
         .contentShape(Rectangle())
     }
 }
@@ -263,7 +321,10 @@ struct StatusDot: View {
         case .failed: return .red
         }
     }
-    var body: some View { Circle().fill(color).frame(width: 8, height: 8) }
+    var body: some View {
+        Circle().fill(color).frame(width: 7, height: 7)
+            .shadow(color: color.opacity(state == .connected ? 0.8 : 0), radius: 3)
+    }
 }
 
 // MARK: - Panes
@@ -295,6 +356,7 @@ struct PaneTreeView: View {
 
 struct PaneView: View {
     @EnvironmentObject var ws: Workspace
+    @Environment(\.termTheme) var theme
     @ObservedObject var session: TermSession
     @ObservedObject var tab: TerminalTab
 
@@ -318,13 +380,17 @@ struct PaneView: View {
                     }
                 }
                 .padding(.horizontal, 8).frame(height: 22)
-                .background(focused ? Color.accentColor.opacity(0.22) : Color.secondary.opacity(0.1))
+                .foregroundStyle(focused ? theme.fg : theme.dim)
+                .background(focused ? theme.accentColor.opacity(0.22) : theme.chromeColor)
+                .overlay(alignment: .leading) {
+                    if let tag = session.host.tabTag.color { Rectangle().fill(tag).frame(width: 3) }
+                }
                 .onTapGesture { ws.focus(session) }
             }
             TerminalHost(session: session)
         }
         .overlay(
-            Rectangle().stroke(broadcastTarget ? Color.orange : (multi && focused ? Color.accentColor.opacity(0.7) : .clear), lineWidth: broadcastTarget ? 2 : 1)
+            Rectangle().stroke(broadcastTarget ? Color.orange : (multi && focused ? theme.accentColor.opacity(0.8) : theme.divider.opacity(multi ? 1 : 0)), lineWidth: broadcastTarget ? 2 : 1)
         )
         .overlay(alignment: .top) {
             if let t = session.toast {
@@ -391,6 +457,7 @@ struct TerminalHost: NSViewRepresentable {
 
 struct StatusBar: View {
     @EnvironmentObject var ws: Workspace
+    @Environment(\.termTheme) var theme
     var body: some View {
         HStack(spacing: 14) {
             if let s = ws.focusedSession {
@@ -407,8 +474,8 @@ struct StatusBar: View {
         }
         .font(.system(size: 11))
         .padding(.horizontal, 10)
-        .frame(height: 22)
-        .background(.bar)
+        .frame(height: 24)
+        .background(theme.chromeDeep)
     }
 }
 
