@@ -5,6 +5,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.regular)
         NSApp.activate(ignoringOtherApps: true)
+        Updater.shared.start()
     }
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
 }
@@ -23,6 +24,9 @@ struct BetterTermApp: App {
         }
         .defaultSize(width: 1280, height: 800)
         .commands {
+            CommandGroup(after: .appInfo) {
+                Button("Check for Updates…") { Updater.shared.check(userInitiated: true) }
+            }
             CommandGroup(replacing: .newItem) {
                 Button("New Local Shell Tab") { ws.openLocalShell() }.keyboardShortcut("t")
                 Button("Quick Connect…") { ws.quickConnectFocus = true }.keyboardShortcut("l")

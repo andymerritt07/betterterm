@@ -7,6 +7,10 @@ APP=BetterTerm.app
 swift build -c release
 BIN="$(swift build -c release --show-bin-path)/BetterTerm"
 
+# Version: builds are ordered by build time, so installed copies can tell when a newer one exists.
+BUILD_NUM="$(date +%Y%m%d%H%M%S)"
+SHORT_VERSION="0.2.$(git rev-list --count HEAD 2>/dev/null || echo 0)"
+
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN" "$APP/Contents/MacOS/BetterTerm"
@@ -27,8 +31,9 @@ cat > "$APP/Contents/Info.plist" <<PLIST
     <key>CFBundleExecutable</key><string>BetterTerm</string>
     <key>CFBundleIconFile</key><string>AppIcon</string>
     <key>CFBundlePackageType</key><string>APPL</string>
-    <key>CFBundleShortVersionString</key><string>0.1.0</string>
-    <key>CFBundleVersion</key><string>1</string>
+    <key>CFBundleShortVersionString</key><string>$SHORT_VERSION</string>
+    <key>CFBundleVersion</key><string>$BUILD_NUM</string>
+    <key>UpdateSourcePath</key><string>$(pwd)/$APP</string>
     <key>LSMinimumSystemVersion</key><string>14.0</string>
     <key>LSApplicationCategoryType</key><string>public.app-category.developer-tools</string>
     <key>NSHighResolutionCapable</key><true/>
