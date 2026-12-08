@@ -300,8 +300,11 @@ final class Store: ObservableObject {
         let starterTexts = Set(Snippet.starters.map(\.text))
         // Version-1 built-ins lived in "Cisco" / "Wireless (9800)"; they're replaced by the new folders.
         var merged = snippets.filter { !(["Cisco", "Wireless (9800)"].contains($0.folder) && starterTexts.contains($0.text)) }
-        let have = Set(merged.map(\.text))
-        merged += Snippet.starters.filter { !have.contains($0.text) }
+        // Version 3 marked AireOS as legacy (the 9800 is preferred).
+        for i in merged.indices where merged[i].folder == "Wireless – AireOS WLC" { merged[i].folder = Snippet.aireOSFolder }
+        // Same command can live in two folders (e.g. "show redundancy" for switches and WLCs).
+        let have = Set(merged.map { $0.folder + "\u{1}" + $0.text })
+        merged += Snippet.starters.filter { !have.contains($0.folder + "\u{1}" + $0.text) }
         snippets = merged
     }
 
@@ -343,7 +346,8 @@ final class Store: ObservableObject {
 
 extension Snippet {
     /// Bump when new built-in snippets are added so existing users get them too.
-    static let starterVersion = 2
+    static let starterVersion = 3
+    static let aireOSFolder = "Wireless – AireOS WLC (legacy)"
 
     private static func pack(_ folder: String, _ items: [(String, String)]) -> [Snippet] {
         items.map { Snippet(name: $0.0, text: $0.1, folder: folder) }
@@ -383,6 +387,33 @@ extension Snippet {
             ("CDP neighbors (detail)", "show cdp neighbors detail"),
             ("LLDP neighbors", "show lldp neighbors"),
             ("Stack members", "show switch"),
+            ("Interface detail (edit port)", "show interfaces GigabitEthernet1/0/1"),
+            ("Interface config (edit port)", "show running-config interface GigabitEthernet1/0/1"),
+            ("STP for a port (edit port)", "show spanning-tree interface GigabitEthernet1/0/1 detail"),
+            ("STP topology changes", "show spanning-tree detail | include ieee|occur|from|is exec"),
+            ("MAC count per VLAN", "show mac address-table count"),
+            ("Port counters", "show interfaces counters"),
+            ("802.1X / MAB sessions", "show access-session"),
+            ("802.1X port detail (edit port)", "show access-session interface GigabitEthernet1/0/1 details"),
+            ("Device tracking table", "show device-tracking database"),
+            ("DHCP snooping", "show ip dhcp snooping"),
+            ("Port security", "show port-security"),
+            ("Err-disable recovery", "show errdisable recovery"),
+            ("Storm control", "show storm-control"),
+            ("UDLD neighbors", "show udld neighbors"),
+            ("IGMP snooping groups", "show ip igmp snooping groups"),
+            ("VTP status", "show vtp status"),
+            ("PoE per port (police)", "show power inline police"),
+        ])
+        + pack("Cisco – Catalyst 9000", [
+            ("Stack ports", "show switch stack-ports summary"),
+            ("StackWise Virtual", "show stackwise-virtual"),
+            ("Redundancy (stack / SVL)", "show redundancy"),
+            ("Installed software", "show install summary"),
+            ("Boot settings", "show boot"),
+            ("Licenses", "show license summary"),
+            ("CPU / memory / temps", "show platform resources"),
+            ("TCAM usage", "show platform hardware fed switch active fwd-asic resource tcam utilization"),
         ])
         + pack("Cisco – Routing", [
             ("Routing table", "show ip route"),
@@ -410,8 +441,33 @@ extension Snippet {
             ("Tags & profiles", "show ap tag summary"),
             ("WLC redundancy (HA)", "show redundancy"),
             ("Wireless stats", "show wireless stats client detail"),
+            ("Controller summary", "show wireless summary"),
+            ("Clients on an AP (edit name)", "show wireless client summary | include AP-NAME"),
+            ("AP config (edit name)", "show ap name AP-NAME config general"),
+            ("AP tags (edit name)", "show ap name AP-NAME tag detail"),
+            ("WLAN detail (edit SSID)", "show wlan name SSID-NAME"),
+            ("2.4 GHz channel / power", "show ap auto-rf dot11 24ghz"),
+            ("Policy tags", "show wireless tag policy summary"),
+            ("Site tags", "show wireless tag site summary"),
+            ("RF tags", "show wireless tag rf summary"),
+            ("Policy profiles", "show wireless profile policy summary"),
+            ("AP join profiles", "show ap join profile summary"),
+            ("RF profiles", "show ap rf-profile summary"),
+            ("AP join stats", "show wireless stats ap join summary"),
+            ("AP image / pre-download", "show ap image"),
+            ("Mobility peers", "show wireless mobility summary"),
+            ("Country codes", "show wireless country configured"),
+            ("HA chassis status", "show chassis"),
+            ("Installed software", "show install summary"),
         ])
-        + pack("Wireless – AireOS WLC", [
+        + pack("Wireless – 9800 WLC Troubleshooting", [
+            ("Rogue clients", "show wireless wps rogue client summary"),
+            ("Client trace to file (edit MAC)", "show logging profile wireless filter mac aaaa.bbbb.cccc to-file bootflash:client-trace.txt"),
+            ("Radioactive trace on (edit MAC)", "debug wireless mac aaaa.bbbb.cccc"),
+            ("Deauthenticate client (edit MAC)", "wireless client mac-address aaaa.bbbb.cccc deauthenticate"),
+            ("Reboot an AP (edit name)", "ap name AP-NAME reset"),
+        ])
+        + pack("Wireless – AireOS WLC (legacy)", [
             ("No paging", "config paging disable"),
             ("AP summary", "show ap summary"),
             ("Client summary", "show client summary"),

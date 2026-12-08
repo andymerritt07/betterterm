@@ -349,7 +349,7 @@ struct SnippetsPane: View {
     @Environment(\.termTheme) var theme
     @EnvironmentObject var store: Store
     @State private var search = ""
-    @State private var collapsed: Set<String> = []
+    @State private var collapsed: Set<String> = [Snippet.aireOSFolder]   // 9800 is preferred; AireOS starts folded
 
     var folders: [String] { Array(Set(store.snippets.map(\.folder))).sorted() }
 
