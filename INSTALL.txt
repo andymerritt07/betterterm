@@ -13,6 +13,13 @@ or later.
 
 1. INSTALL
 ----------
+EASIEST: open Terminal (Applications > Utilities > Terminal), paste this
+line and press Return. It installs or updates BetterTerm and opens it, and you
+can skip step 2:
+
+    curl -fsSL https://raw.githubusercontent.com/andymerritt07/betterterm/main/install.sh | bash
+
+Or by hand:
 1. Download BetterTerm.zip from https://github.com/andymerritt07/betterterm/releases/latest
    and double-click it to unzip it (it's usually in Downloads).
 2. Drag "BetterTerm" into your Applications folder.
