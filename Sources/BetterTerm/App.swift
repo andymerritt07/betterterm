@@ -67,6 +67,12 @@ struct BetterTermApp: App {
                 Button("Smaller Text") { store.settings.fontSize = max(store.settings.fontSize - 1, 8) }.keyboardShortcut("-")
                 Button("Actual Size") { store.settings.fontSize = 13 }.keyboardShortcut("0")
             }
+            CommandGroup(replacing: .help) {
+                Button("BetterTerm Help") {
+                    NSWorkspace.shared.open(URL(string: "https://github.com/andymerritt07/betterterm/blob/main/GUIDE.md")!)
+                }
+                .keyboardShortcut("?", modifiers: .command)
+            }
         }
         Settings {
             SettingsView().environmentObject(store)

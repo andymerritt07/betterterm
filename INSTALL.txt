@@ -11,6 +11,10 @@ Requirements: any Mac (Apple chip or Intel) running macOS 14 Sonoma
 or later.
 
 
+Full help guide: https://github.com/andymerritt07/betterterm/blob/main/GUIDE.md
+(or Help > BetterTerm Help inside the app)
+
+
 1. INSTALL
 ----------
 EASIEST: open Terminal (Applications > Utilities > Terminal), paste this
