@@ -70,6 +70,7 @@ struct ToolbarButton: View {
 
 struct ThemeMenu: View {
     @EnvironmentObject var store: Store
+    @Environment(\.openSettings) private var openSettings
     var body: some View {
         Menu {
             Picker("Color Theme", selection: $store.settings.themeID) {
@@ -81,7 +82,7 @@ struct ThemeMenu: View {
             Button("Bigger Text") { store.settings.fontSize = min(store.settings.fontSize + 1, 36) }
             Button("Smaller Text") { store.settings.fontSize = max(store.settings.fontSize - 1, 8) }
             Divider()
-            Button("More Appearance Settings…") { NSApp.sendAction(Selector(("showSettingsWindow:")), to: nil, from: nil) }
+            Button("More Appearance Settings…") { NSApp.activate(); openSettings() }
         } label: {
             VStack(spacing: 2) {
                 Image(systemName: "paintpalette").font(.system(size: 15))
@@ -104,6 +105,7 @@ struct ThemeMenu: View {
 struct ToolbarRow: View {
     @EnvironmentObject var ws: Workspace
     @Environment(\.termTheme) var theme
+    @Environment(\.openSettings) private var openSettings
     @State private var quick = ""
     @FocusState private var quickFocused: Bool
 
@@ -177,7 +179,7 @@ struct ToolbarRow: View {
             Spacer()
             ThemeMenu()
             ToolbarButton(title: "Settings", icon: "gearshape") {
-                NSApp.sendAction(Selector(("showSettingsWindow:")), to: nil, from: nil)
+                NSApp.activate(); openSettings()
             }
         }
         .padding(.horizontal, 8).padding(.vertical, 5)
