@@ -477,6 +477,23 @@ final class BTTerminalView: TerminalView {
         return m
     }
 
+    /// SwiftTerm disables every menu action it doesn't know, so BetterTerm's own items must be enabled here.
+    override func validateUserInterfaceItem(_ item: NSValidatedUserInterfaceItem) -> Bool {
+        switch item.action {
+        case #selector(selectAllText), #selector(clearAll), #selector(toggleLog),
+             #selector(reconnectSession), #selector(sendSnippet(_:)), #selector(pushConfigSheet):
+            return true
+        case #selector(openSelectionInConfigPad):
+            return !(getSelection() ?? "").isEmpty
+        case #selector(openRunningConfig), #selector(backUpConfig), #selector(compareBackup):
+            return session?.state.isLive ?? false
+        case #selector(sendBreakSignal):
+            return session?.isSerial ?? false
+        default:
+            return super.validateUserInterfaceItem(item)
+        }
+    }
+
     @objc func selectAllText() { selectAll() }
     @objc func openSelectionInConfigPad() { withFocus { $0.openSelectionInConfigPad() } }
     @objc func openRunningConfig() { withFocus { $0.openRunningConfig() } }
