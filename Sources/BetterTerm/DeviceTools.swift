@@ -259,6 +259,8 @@ enum DeviceFiles {
 
 enum ConfigPadBridge {
     static let bundleID = "local.netedit"
+    static let homepage = URL(string: "https://github.com/andymerritt07/configpad")!
+    static let installCommand = "curl -fsSL https://raw.githubusercontent.com/andymerritt07/configpad/main/install.sh | bash"
     static var appURL: URL? { NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID) }
     static var isInstalled: Bool { appURL != nil }
 
@@ -333,6 +335,29 @@ extension Workspace {
         return s
     }
 
+    /// Offers to install ConfigPad (the companion editor) when a Device command needs it.
+    func offerConfigPad(_ title: String) {
+        let a = NSAlert()
+        a.messageText = title
+        a.informativeText = "ConfigPad is a free text editor for network engineers that works with BetterTerm: "
+            + "MAC conversion and vendor lookup, config coloring and section-by-section compare.\n\n"
+            + "Install ConfigPad opens a local shell tab and runs its one-line installer. Try again once it has opened."
+        a.addButton(withTitle: "Install ConfigPad")
+        a.addButton(withTitle: "Learn More")
+        a.addButton(withTitle: "Cancel")
+        switch a.runModal() {
+        case .alertFirstButtonReturn:
+            openLocalShell()
+            guard let shell = focusedSession else { return }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
+                shell.sendToRemote(Array((ConfigPadBridge.installCommand + "\r").utf8)[...])
+            }
+        case .alertSecondButtonReturn:
+            NSWorkspace.shared.open(ConfigPadBridge.homepage)
+        default: break
+        }
+    }
+
     private func alert(_ title: String, info: String = "") {
         let a = NSAlert()
         a.messageText = title
@@ -395,7 +420,7 @@ extension Workspace {
             return
         }
         guard ConfigPadBridge.isInstalled else {
-            return alert("Comparing needs ConfigPad.", info: "Install ConfigPad, then try again.")
+            return offerConfigPad("Comparing needs ConfigPad.")
         }
         run(s, status: "Reading running config…") {
             let out = try await s.runCaptured("show running-config", privileged: true)
@@ -408,7 +433,7 @@ extension Workspace {
 
     func openConfigPad(text: String? = nil) {
         if !ConfigPadBridge.newDocument(text: text) {
-            alert("ConfigPad isn't installed.", info: "Put ConfigPad.app in Applications (or ~/Applications), open it once, then try again.")
+            offerConfigPad("ConfigPad isn't installed.")
         }
     }
 

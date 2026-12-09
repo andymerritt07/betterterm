@@ -344,7 +344,7 @@ About the log files:
 
 The **Device** menu reads, backs up, compares and changes a device's config straight from a session. It works on the focused SSH, Telnet or serial session, which must be sitting at a CLI prompt such as `WLC-01#`. Most items are also in the terminal's right-click menu.
 
-**ConfigPad** is the companion text editor for network work: it converts MAC addresses, colors configs and syslog, looks up MAC vendors and compares configs. BetterTerm hands text to it, and it can hand config back to BetterTerm to push to a device.
+**[ConfigPad](https://github.com/andymerritt07/configpad)** is the companion text editor for network work: it converts MAC addresses, colors configs and syslog, looks up MAC vendors and compares configs. BetterTerm hands text to it, and it can hand config back to BetterTerm to push to a device.
 
 ### Opening ConfigPad
 
@@ -352,7 +352,15 @@ The **Device** menu reads, backs up, compares and changes a device's config stra
 - Select text in the terminal and choose **Open Selection in ConfigPad** (⇧⌥⌘E, or right-click). The text opens in a new ConfigPad document, exactly as the device printed it.
 - Documents save as plain `.txt` files by default. Type another extension, such as `.cfg`, in the Save dialog if you prefer.
 
-If ConfigPad isn't installed, BetterTerm says so. Keep `ConfigPad.app` in Applications (or `~/Applications`) and open it once so macOS knows about it.
+**Installing ConfigPad.** ConfigPad is a separate free app ([github.com/andymerritt07/configpad](https://github.com/andymerritt07/configpad)). If it isn't installed when you use a ConfigPad command, BetterTerm offers **Install ConfigPad**: it opens a local shell tab and runs ConfigPad's one-line installer for you. When ConfigPad opens, try the command again. To install it yourself, paste this into Terminal:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/andymerritt07/configpad/main/install.sh | bash
+```
+
+ConfigPad keeps itself up to date, the same way BetterTerm does. Its own help is under **Help > ConfigPad Help** in ConfigPad.
+
+Without ConfigPad, **Open Running Config** and **Capture Command Output** still work: the output opens in your Mac's default text editor. **Compare** needs ConfigPad.
 
 ### Reading output
 
