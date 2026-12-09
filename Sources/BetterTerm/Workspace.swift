@@ -84,6 +84,8 @@ final class Workspace: ObservableObject {
     @Published var editingSnippet: Snippet?
     @Published var showSerialSheet = false
     @Published var quickConnectFocus = false
+    @Published var showCaptureSheet = false
+    @Published var pushRequest: PushRequest?
 
     let store = Store.shared
     private var clickMonitor: Any?

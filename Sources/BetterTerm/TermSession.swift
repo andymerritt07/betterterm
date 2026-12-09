@@ -37,6 +37,11 @@ final class TermSession: ObservableObject, Identifiable, TerminalViewDelegate {
     private var reconnectTimer: Timer?
     private var closing = false
 
+    /// Active command capture / config push (Device menu). Sees raw output before highlighting.
+    var capture: CommandCapture?
+    /// `terminal length 0` already sent on this connection.
+    var pagingDisabled = false
+
     // Saved-password autofill: answers the first "password:" prompt of each connection.
     private var savedPassword: String?
     private var promptTail = ""
@@ -94,6 +99,7 @@ final class TermSession: ObservableObject, Identifiable, TerminalViewDelegate {
         state = .connecting
         startedAt = Date()
         promptTail = ""
+        pagingDisabled = false
         savedPassword = ((host.kind == .ssh || host.kind == .telnet) && host.savePassword) ? Keychain.password(account: host.keychainAccount) : nil
 
         let t: Transport
@@ -243,6 +249,7 @@ final class TermSession: ObservableObject, Identifiable, TerminalViewDelegate {
 
     private func received(_ bytes: ArraySlice<UInt8>) {
         logger?.append(bytes)
+        capture?.append(bytes)
         if !sawNoRoute, state == .connecting, String(decoding: bytes, as: UTF8.self).contains("No route to host") { sawNoRoute = true }
         if host.kind == .ssh, !host.legacyAlgorithms, !sawLegacyRefusal {
             let t = String(decoding: bytes, as: UTF8.self)
@@ -348,6 +355,12 @@ final class TermSession: ObservableObject, Identifiable, TerminalViewDelegate {
         }
     }
 
+    /// Shows a notice that stays until replaced (for long-running Device commands).
+    func showStatus(_ text: String) {
+        toastTimer?.invalidate()
+        toast = text
+    }
+
     func showToast(_ text: String) {
         toast = text
         toastTimer?.invalidate()
@@ -432,6 +445,7 @@ final class BTTerminalView: TerminalView {
         m.addItem(withTitle: "Copy", action: #selector(copy(_:)), keyEquivalent: "")
         m.addItem(withTitle: "Paste", action: #selector(paste(_:)), keyEquivalent: "")
         m.addItem(withTitle: "Select All", action: #selector(selectAllText), keyEquivalent: "")
+        m.addItem(withTitle: "Open Selection in ConfigPad", action: #selector(openSelectionInConfigPad), keyEquivalent: "")
         m.addItem(.separator())
         let snips = NSMenuItem(title: "Send Snippet", action: nil, keyEquivalent: "")
         let sub = NSMenu()
@@ -443,6 +457,13 @@ final class BTTerminalView: TerminalView {
         }
         snips.submenu = sub
         m.addItem(snips)
+        if session?.host.kind != .local {
+            m.addItem(.separator())
+            m.addItem(withTitle: "Open Running Config in ConfigPad", action: #selector(openRunningConfig), keyEquivalent: "")
+            m.addItem(withTitle: "Back Up Running Config", action: #selector(backUpConfig), keyEquivalent: "")
+            m.addItem(withTitle: "Compare with Last Backup", action: #selector(compareBackup), keyEquivalent: "")
+            m.addItem(withTitle: "Push Config…", action: #selector(pushConfigSheet), keyEquivalent: "")
+        }
         m.addItem(.separator())
         m.addItem(withTitle: "Clear Scrollback", action: #selector(clearAll), keyEquivalent: "")
         m.addItem(withTitle: (session?.isLogging ?? false) ? "Stop Logging" : "Start Logging", action: #selector(toggleLog), keyEquivalent: "")
@@ -457,6 +478,18 @@ final class BTTerminalView: TerminalView {
     }
 
     @objc func selectAllText() { selectAll() }
+    @objc func openSelectionInConfigPad() { withFocus { $0.openSelectionInConfigPad() } }
+    @objc func openRunningConfig() { withFocus { $0.openRunningConfig() } }
+    @objc func backUpConfig() { withFocus { $0.backUpRunningConfig() } }
+    @objc func compareBackup() { withFocus { $0.compareWithLastBackup() } }
+    @objc func pushConfigSheet() {
+        withFocus { $0.pushRequest = PushRequest(text: NSPasteboard.general.string(forType: .string) ?? "", source: "Clipboard") }
+    }
+    private func withFocus(_ f: (Workspace) -> Void) {
+        guard let s = session, let ws = s.workspace else { return }
+        ws.focus(s, makeFirstResponder: false)
+        f(ws)
+    }
     @objc func clearAll() {
         clearScrollback()
         session?.sendToRemote([0x0c][...])   // Ctrl-L redraws the prompt

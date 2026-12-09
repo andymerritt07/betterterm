@@ -55,6 +55,13 @@ cat > "$APP/Contents/Info.plist" <<PLIST
     <key>LSApplicationCategoryType</key><string>public.app-category.developer-tools</string>
     <key>NSHighResolutionCapable</key><true/>
     <key>NSDocumentsFolderUsageDescription</key><string>BetterTerm saves session logs to your Documents folder.</string>
+    <key>CFBundleURLTypes</key>
+    <array>
+        <dict>
+            <key>CFBundleURLName</key><string>BetterTerm hand-off</string>
+            <key>CFBundleURLSchemes</key><array><string>betterterm</string></array>
+        </dict>
+    </array>
     <key>NSLocalNetworkUsageDescription</key><string>BetterTerm connects to switches, routers and other devices on your network.</string>
 </dict>
 </plist>

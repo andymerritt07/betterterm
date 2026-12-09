@@ -1,6 +1,6 @@
 # BetterTerm Help Guide
 
-BetterTerm is an SSH client and terminal for the Mac, built for network work. It puts tabs and split panes in one window and keeps your saved hosts in a sidebar of folders. It covers SSH, Telnet and serial console, one-click session logging, colored keywords, ready-made command snippets for Cisco switches and wireless controllers, and typing into several sessions at once.
+BetterTerm is an SSH client and terminal for the Mac, built for network work. It puts tabs and split panes in one window and keeps your saved hosts in a sidebar of folders. It covers SSH, Telnet and serial console, one-click session logging, colored keywords, ready-made command snippets for Cisco switches and wireless controllers, typing into several sessions at once, and device tools that capture, back up, compare and push configs together with the ConfigPad editor.
 
 **Contents**
 
@@ -12,14 +12,15 @@ BetterTerm is an SSH client and terminal for the Mac, built for network work. It
 6. [Snippets (saved commands)](#6-snippets-saved-commands)
 7. [Broadcast typing](#7-broadcast-typing)
 8. [Logging sessions to a file](#8-logging-sessions-to-a-file)
-9. [Serial console](#9-serial-console)
-10. [Saved passwords](#10-saved-passwords)
-11. [Moving from SecureCRT or ~/.ssh/config](#11-moving-from-securecrt-or-sshconfig)
-12. [Look and feel: themes, fonts, keyword colors](#12-look-and-feel-themes-fonts-keyword-colors)
-13. [Settings reference](#13-settings-reference)
-14. [Keyboard shortcuts](#14-keyboard-shortcuts)
-15. [Troubleshooting](#15-troubleshooting)
-16. [Where your data is kept](#16-where-your-data-is-kept)
+9. [Working with live devices and ConfigPad](#9-working-with-live-devices-and-configpad)
+10. [Serial console](#10-serial-console)
+11. [Saved passwords](#11-saved-passwords)
+12. [Moving from SecureCRT or ~/.ssh/config](#12-moving-from-securecrt-or-sshconfig)
+13. [Look and feel: themes, fonts, keyword colors](#13-look-and-feel-themes-fonts-keyword-colors)
+14. [Settings reference](#14-settings-reference)
+15. [Keyboard shortcuts](#15-keyboard-shortcuts)
+16. [Troubleshooting](#16-troubleshooting)
+17. [Where your data is kept](#17-where-your-data-is-kept)
 
 ---
 
@@ -58,7 +59,7 @@ From top to bottom:
 
 | Area | What it's for |
 |---|---|
-| **Toolbar** | Sidebar, New Tab ▾, Quick Connect box, Split Right, Split Down, Reconnect, Log to File, Broadcast ▾, Snippets, Theme ▾, Settings |
+| **Toolbar** | Sidebar, New Tab ▾, Quick Connect box, Split Right, Split Down, Reconnect, Log to File, Broadcast ▾, Snippets, ConfigPad, Theme ▾, Settings |
 | **Sidebar** (left) | **Sessions** (saved hosts, folders, recent connections) and **Snippets** (saved commands) |
 | **Tab strip** | One tab per session. A colored dot shows its state. Click **+** for a new local shell |
 | **Terminal** | The session itself. A tab can hold several panes |
@@ -94,7 +95,7 @@ Click the **Quick connect** box in the toolbar (or press **⌘L**), type an addr
 
 If the address matches a saved host (same address and port, and the same username or none typed), BetterTerm opens **that saved host**, so its saved password, "Older device" setting and other options apply.
 
-To reach a Telnet or serial device, save it as a host (see [section 4](#4-saved-hosts-and-folders)) or use **Serial Console** ([section 9](#9-serial-console)).
+To reach a Telnet or serial device, save it as a host (see [section 4](#4-saved-hosts-and-folders)) or use **Serial Console** ([section 10](#10-serial-console)).
 
 ### Opening a saved host
 
@@ -147,7 +148,7 @@ Click **New Host** at the bottom of the sidebar, or press **⌘⇧N**, or use **
 **SSH:**
 
 - **Host name or IP**, **Port** (22) and **Username**.
-- **Save password in Keychain** makes BetterTerm type the password for you at the password prompt. See [section 10](#10-saved-passwords).
+- **Save password in Keychain** makes BetterTerm type the password for you at the password prompt. See [section 11](#11-saved-passwords).
 - **Older device:** allows the legacy algorithms that old IOS and WLCs need.
 - **Extra ssh options** are passed straight to ssh, for example `-o ProxyJump=jumphost` to go through a jump host, or `-i ~/.ssh/lab_key` to use a particular key.
 
@@ -176,7 +177,7 @@ When you're done:
 ### The Sessions sidebar
 
 - **Search hosts:** type in the box at the top to search by name, address, username, folder or notes.
-- **SecureCRT banner:** if SecureCRT is on your Mac and you haven't imported yet, a banner offers **Import SecureCRT Sessions**. See [section 11](#11-moving-from-securecrt-or-sshconfig).
+- **SecureCRT banner:** if SecureCRT is on your Mac and you haven't imported yet, a banner offers **Import SecureCRT Sessions**. See [section 12](#12-moving-from-securecrt-or-sshconfig).
 - **Recent:** shows your last 6 connections and how long ago you used them.
 - **Saved Sessions:** your folders and hosts, sorted by name. Each folder shows how many hosts it holds, counting its subfolders.
   - BetterTerm remembers which folders you had open.
@@ -339,7 +340,75 @@ About the log files:
 
 ---
 
-## 9. Serial console
+## 9. Working with live devices and ConfigPad
+
+The **Device** menu reads, backs up, compares and changes a device's config straight from a session. It works on the focused SSH, Telnet or serial session, which must be sitting at a CLI prompt such as `WLC-01#`. Most items are also in the terminal's right-click menu.
+
+**ConfigPad** is the companion text editor for network work: it converts MAC addresses, colors configs and syslog, looks up MAC vendors and compares configs. BetterTerm hands text to it, and it can hand config back to BetterTerm to push to a device.
+
+### Opening ConfigPad
+
+- Click **ConfigPad** in the toolbar, or choose **Device > Open ConfigPad** (⌥⌘E), to open a new blank document.
+- Select text in the terminal and choose **Open Selection in ConfigPad** (⇧⌥⌘E, or right-click). The text opens in a new ConfigPad document, exactly as the device printed it.
+- Documents save as plain `.txt` files by default. Type another extension, such as `.cfg`, in the Save dialog if you prefer.
+
+If ConfigPad isn't installed, BetterTerm says so. Keep `ConfigPad.app` in Applications (or `~/Applications`) and open it once so macOS knows about it.
+
+### Reading output
+
+| Menu item | What it does |
+|---|---|
+| **Open Running Config in ConfigPad** (⌥⌘R) | Runs `show running-config` and opens just the output in ConfigPad |
+| **Capture Command Output…** (⌥⌘C) | The same for any command you type, for example `show wireless client summary` |
+
+How it works:
+
+1. BetterTerm presses Return to find the prompt.
+2. The first time on each connection, it sends `terminal length 0` so output doesn't stop at `--More--`. Paging then stays off for that session. If a device ignores the command, BetterTerm answers `--More--` itself.
+3. It runs the command, waits for the prompt to come back, and keeps only the command's output. The echoed command and the prompt are left out.
+
+You see everything happen in the terminal as usual. Captured files are kept in **Documents > BetterTerm Captures**, in a folder per host.
+
+### Backing up and comparing
+
+- **Back Up Running Config** (⌥⌘B) saves the running config to **Documents > BetterTerm Backups > *host name***. Each backup is a separate `.cfg` file with the date and time in its name.
+- **Compare Running Config with Last Backup** (⌥⌘D) reads the config now and opens a comparison against the newest backup in ConfigPad. If there's no backup yet, it offers to make one.
+
+The comparison works **section by section**:
+
+- `hostname` and other single-line settings are listed under **Global settings**.
+- Other changes are grouped under the `interface`, `wlan` or other section they belong to, as changed, added or removed.
+- Comments, blank lines, the "Building configuration…" header and line order inside a section are ignored. MAC addresses are compared regardless of notation.
+- Added lines are green and removed lines are red.
+
+Comparing doesn't make a new backup. Use **Back Up Running Config** when you want a new baseline.
+
+### Pushing config to a device
+
+**Device > Push Config…** (⌥⌘P) opens a review sheet, filled with whatever is on the clipboard. Nothing is sent until you click **Send**.
+
+- Edit the lines in the sheet if needed. Comment (`!`) and blank lines are skipped.
+- **Send to:** pick any connected device session. The focused one is chosen by default.
+- **Enter configuration mode first** wraps the lines in `configure terminal` … `end`. It's on by default unless the text already starts with `conf`.
+- **Save afterwards** runs `write memory` at the end. It's off by default.
+
+BetterTerm sends one line at a time and waits for the prompt after each. At the end, it lists any line the device rejected, for example "% Invalid input detected". Push only goes to the session you picked, even when broadcast typing is on.
+
+**From ConfigPad:** select config and choose **Network > Send to BetterTerm…** (⌥⌘P in ConfigPad). BetterTerm comes forward with the same review sheet. ConfigPad converts MAC addresses to Cisco format (`aabb.ccdd.eeff`) first, because IOS commands expect it.
+
+### When a Device command won't run
+
+| Message | What to do |
+|---|---|
+| "Couldn't find the device prompt" | Get the session to a normal CLI prompt (`name#` or `name>`) and try again. |
+| "The device is in configuration mode" | Type `end` first. |
+| "This needs privileged mode" | Type `enable` first: `show running-config` and pushes need a `#` prompt. |
+| "Another device command is still running" | Wait for the first one to finish. |
+| "Timed out waiting for …" | The prompt never came back (for example, a very long `show tech`). Use **Capture** with a shorter command, or log the session instead. |
+
+---
+
+## 10. Serial console
 
 1. Plug in your USB console cable.
 2. Choose **File > Serial Console…** (**⌘⇧O**), or **New Tab ▾ > Serial Console…**.
@@ -358,7 +427,7 @@ Other things you can do:
 
 ---
 
-## 10. Saved passwords
+## 11. Saved passwords
 
 When you tick **Save password in Keychain** on an SSH or Telnet host and enter the password:
 
@@ -374,7 +443,7 @@ If you use SSH keys, you don't need a saved password. ssh uses your keys and ssh
 
 ---
 
-## 11. Moving from SecureCRT or ~/.ssh/config
+## 12. Moving from SecureCRT or ~/.ssh/config
 
 ### SecureCRT
 
@@ -411,7 +480,7 @@ What happens to SecureCRT:
 
 ---
 
-## 12. Look and feel: themes, fonts, keyword colors
+## 13. Look and feel: themes, fonts, keyword colors
 
 ### Color themes
 
@@ -463,7 +532,7 @@ To customize it, go to Settings > Highlighting:
 
 ---
 
-## 13. Settings reference
+## 14. Settings reference
 
 Open Settings with **⌘,**, the **Settings** button in the toolbar, or **Theme ▾ > More Appearance Settings…**.
 
@@ -484,7 +553,7 @@ Open Settings with **⌘,**, the **Settings** button in the toolbar, or **Theme 
 
 ---
 
-## 14. Keyboard shortcuts
+## 15. Keyboard shortcuts
 
 | Shortcut | Action |
 |---|---|
@@ -499,6 +568,13 @@ Open Settings with **⌘,**, the **Settings** button in the toolbar, or **Theme 
 | ⌘K | Clear scrollback |
 | ⌘⇧B | Broadcast to this tab (again to stop) |
 | ⌘⇧] / ⌘⇧[ | Next / previous tab |
+| ⌥⌘E | Open ConfigPad |
+| ⇧⌥⌘E | Open the terminal selection in ConfigPad |
+| ⌥⌘R | Open running config in ConfigPad |
+| ⌥⌘C | Capture command output |
+| ⌥⌘B | Back up running config |
+| ⌥⌘D | Compare running config with last backup |
+| ⌥⌘P | Push config |
 | ⌃⌘S | Show / hide sidebar |
 | ⌘+ / ⌘- / ⌘0 | Bigger / smaller / normal text |
 | ⌘, | Settings |
@@ -507,7 +583,7 @@ Open Settings with **⌘,**, the **Settings** button in the toolbar, or **Theme 
 
 ---
 
-## 15. Troubleshooting
+## 16. Troubleshooting
 
 **"No route to host" to a device on your network.**
 macOS is blocking BetterTerm from the local network. Go to System Settings > Privacy & Security > Local Network, switch on **BetterTerm**, and press Return in the tab to retry.
@@ -541,13 +617,15 @@ Run `xattr -dr com.apple.quarantine /Applications/BetterTerm.app` in Terminal, o
 
 ---
 
-## 16. Where your data is kept
+## 17. Where your data is kept
 
 | What | Where |
 |---|---|
 | Hosts, folders, snippets, recents, settings | `~/Library/Application Support/BetterTerm/library.json`, readable only by your Mac account. It contains **no passwords**. |
 | Saved passwords | macOS Keychain, items named "BetterTerm" |
 | Session logs | Documents > BetterTerm Logs (or the folder you chose) |
+| Config backups | Documents > BetterTerm Backups, one folder per host |
+| Captured command output | Documents > BetterTerm Captures, one folder per host |
 | SSH keys and ssh config | Your own `~/.ssh` folder, used as-is and never copied |
 
 **To move to a new Mac,** copy `library.json` across. Re-enter any saved passwords on the new Mac.

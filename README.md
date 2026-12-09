@@ -6,6 +6,7 @@ Native macOS SSH client + terminal for network engineers. SwiftUI app around [Sw
 - Sidebar session manager: nested folders, search, recents, quick connect, import from `~/.ssh/config` and SecureCRT
 - Keyword highlighting (IPs, MACs, interfaces, Cisco syslog severities, errors/up/down), editable; SecureCRT keyword sets importable
 - 12 color themes with full ANSI palettes; window chrome and highlight colors follow the theme; per-host tab colors; font and cursor settings
+- Device tools: capture command output, back up and compare running configs, push config with a review step; works with the ConfigPad editor
 - Per-session plain-text logging, broadcast typing, snippets, reconnect (manual or automatic), saved passwords in the Keychain
 
 **[Read the full help guide →](GUIDE.md)** (also in the app under Help > BetterTerm Help)

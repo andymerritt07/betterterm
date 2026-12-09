@@ -38,6 +38,9 @@ struct MainWindow: View {
         .sheet(item: $ws.editingHost) { host in HostEditor(host: host) }
         .sheet(item: $ws.editingSnippet) { snip in SnippetEditor(snippet: snip) }
         .sheet(isPresented: $ws.showSerialSheet) { SerialConnectSheet() }
+        .sheet(isPresented: $ws.showCaptureSheet) { CaptureCommandSheet() }
+        .sheet(item: $ws.pushRequest) { req in PushConfigSheet(request: req) }
+        .onOpenURL { ws.handle(url: $0) }
         .onChange(of: store.settings) { _, _ in ws.applySettings() }
         .onAppear { if ws.tabs.isEmpty { ws.openLocalShell() } }
     }
@@ -176,6 +179,7 @@ struct ToolbarRow: View {
             ToolbarButton(title: "Snippets", icon: "text.badge.plus", active: ws.showSidebar && ws.sidebarPage == .snippets) {
                 if ws.showSidebar && ws.sidebarPage == .snippets { ws.sidebarPage = .hosts } else { ws.showSidebar = true; ws.sidebarPage = .snippets }
             }
+            ToolbarButton(title: "ConfigPad", icon: "doc.text") { ws.openConfigPad() }
             Spacer()
             ThemeMenu()
             ToolbarButton(title: "Settings", icon: "gearshape") {

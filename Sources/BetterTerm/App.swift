@@ -58,6 +58,30 @@ struct BetterTermApp: App {
                 Button("Next Tab") { ws.selectTab(offset: 1) }.keyboardShortcut("]", modifiers: [.command, .shift])
                 Button("Previous Tab") { ws.selectTab(offset: -1) }.keyboardShortcut("[", modifiers: [.command, .shift])
             }
+            CommandMenu("Device") {
+                Button("Open ConfigPad") { ws.openConfigPad() }
+                    .keyboardShortcut("e", modifiers: [.command, .option])
+                Button("Open Selection in ConfigPad") { ws.openSelectionInConfigPad() }
+                    .keyboardShortcut("e", modifiers: [.command, .option, .shift])
+                Divider()
+                Button("Open Running Config in ConfigPad") { ws.openRunningConfig() }
+                    .keyboardShortcut("r", modifiers: [.command, .option])
+                Button("Capture Command Output…") { ws.showCaptureSheet = true }
+                    .keyboardShortcut("c", modifiers: [.command, .option])
+                Divider()
+                Button("Back Up Running Config") { ws.backUpRunningConfig() }
+                    .keyboardShortcut("b", modifiers: [.command, .option])
+                Button("Compare Running Config with Last Backup") { ws.compareWithLastBackup() }
+                    .keyboardShortcut("d", modifiers: [.command, .option])
+                Divider()
+                Button("Push Config…") {
+                    ws.pushRequest = PushRequest(text: NSPasteboard.general.string(forType: .string) ?? "", source: "Clipboard")
+                }
+                .keyboardShortcut("p", modifiers: [.command, .option])
+                Divider()
+                Button("Open Backups Folder") { ws.openFolder(DeviceFiles.backupsRoot) }
+                Button("Open Captures Folder") { ws.openFolder(DeviceFiles.capturesRoot) }
+            }
             CommandGroup(after: .toolbar) {
                 Button(ws.showSidebar ? "Hide Sidebar" : "Show Sidebar") { ws.showSidebar.toggle() }
                     .keyboardShortcut("s", modifiers: [.command, .control])
